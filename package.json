@@ -1,7 +1,7 @@
 {
-    "name": "auth-service",
+    "name": "rosara-template",
     "version": "1.0.0",
-    "description": "User management service",
+    "description": "Minimal Express and TypeScript service template",
     "main": "index.js",
     "type": "module",
     "scripts": {

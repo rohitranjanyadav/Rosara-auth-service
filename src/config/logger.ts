@@ -4,7 +4,7 @@ import { Config } from './index.js';
 const logger = winston.createLogger({
     level: 'info',
     defaultMeta: {
-        serviceName: 'auth-service',
+        serviceName: 'express-service',
     },
     transports: [
         new winston.transports.File({

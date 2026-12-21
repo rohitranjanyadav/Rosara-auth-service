@@ -8,8 +8,8 @@ import type { HttpError } from 'http-errors';
 
 const app = express();
 
-app.get('/', (req, res) => {
-    res.send('Welcome to auth service');
+app.get('/', (_req, res) => {
+    res.status(200).json({ message: 'Service is running' });
 });
 
 // global error handler
