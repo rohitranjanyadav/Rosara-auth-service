@@ -1,0 +1,12 @@
+import { createDefaultEsmPreset } from 'ts-jest';
+
+const tsJestEsmPreset = createDefaultEsmPreset();
+
+/** @type {import("jest").Config} **/
+export default {
+    testEnvironment: 'node',
+    ...tsJestEsmPreset,
+    moduleNameMapper: {
+        '^(\\.{1,2}/.*)\\.js$': '$1',
+    },
+};
