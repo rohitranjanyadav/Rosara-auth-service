@@ -97,10 +97,10 @@ Create `.prettierrc` and `.prettierignore`, then add scripts:
 
 ```json
 {
-  "scripts": {
-    "format:fix": "prettier . --write",
-    "format:check": "prettier . --check"
-  }
+    "scripts": {
+        "format:fix": "prettier . --write",
+        "format:check": "prettier . --check"
+    }
 }
 ```
 
@@ -124,10 +124,10 @@ Create `eslint.config.mjs`, configure JavaScript and TypeScript recommended rule
 
 ```json
 {
-  "scripts": {
-    "lint:check": "eslint .",
-    "lint:fix": "eslint . --fix"
-  }
+    "scripts": {
+        "lint:check": "eslint .",
+        "lint:fix": "eslint . --fix"
+    }
 }
 ```
 
@@ -152,12 +152,12 @@ Ensure `package.json` contains a `prepare` script and configure `lint-staged`:
 
 ```json
 {
-  "scripts": {
-    "prepare": "husky"
-  },
-  "lint-staged": {
-    "*.ts": ["prettier --write", "eslint --fix"]
-  }
+    "scripts": {
+        "prepare": "husky"
+    },
+    "lint-staged": {
+        "*.ts": ["prettier --write", "eslint --fix"]
+    }
 }
 ```
 
