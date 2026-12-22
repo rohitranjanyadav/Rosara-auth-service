@@ -1,186 +1,177 @@
-# Professional Node.js Project Setup Notes
+# Express TypeScript Template: Setup Notes
 
-This is a short reusable guide based on the setup already completed in this `auth-service` project. It covers only the checked items from the initial setup checklist.
+This document describes the complete setup used by this repository. Follow the steps in order when creating a new service from the template.
 
-## 1. Git setup
+## 1. Prerequisites
 
-**What it is:** Git records the history of a project.
-
-**Why it is used:** It lets you work safely with branches, review changes, collaborate, and return to an earlier version when necessary. The `.gitignore` file prevents generated files and secrets from being committed.
-
-**How to add it:**
+Install the Node.js version recorded in `.nvmrc`, then confirm it is active:
 
 ```powershell
-git init
-git config user.name "Your Name"
-git config user.email "you@example.com"
+nvm install 26
+nvm use 26
+node --version
+npm --version
 ```
 
-Create a `.gitignore` appropriate for Node.js. At a minimum, ignore `node_modules/`, `dist/`, `.env`, and log files. Then make the first commit:
+Clone the repository and install its locked dependencies:
 
 ```powershell
-git add .
-git commit -m "chore: initialize project"
+git clone <your-repository-url>
+cd <your-repository-folder>
+npm ci
 ```
 
-**This project:** Git is initialized and `.gitignore` excludes dependencies, build output, environment files, logs, and tool caches.
+Use `npm ci` for a clean, reproducible installation. Use `npm install <package>` only when intentionally adding a dependency.
 
-## 2. Node.js version manager setup
+## 2. Project files and Git
 
-**What it is:** A Node version manager installs and switches between Node.js versions.
+The repository includes `.gitignore` so secrets, dependencies, build output, logs, and tool caches are not committed. Keep `.env` local; commit only `.env.example`.
 
-**Why it is used:** Every developer and CI environment can use the same Node version. This avoids bugs caused by one machine using a different runtime.
-
-**How to add it:** Install a version manager for your operating system. On Windows, use **nvm-windows**; on macOS/Linux, use **nvm**. Then choose and save the project version:
+Start a feature with a branch and make small commits:
 
 ```powershell
-nvm install 22.10.0
-nvm use 22.10.0
-Set-Content .nvmrc "v22.10.0"
+git checkout -b feature/my-change
+git status
+git add <files>
+git commit -m "feat: describe the change"
 ```
 
-When starting work, switch to the version in `.nvmrc` before installing or running packages.
+## 3. Environment configuration
 
-**This project:** `.nvmrc` pins Node.js to `v22.10.0`.
-
-## 3. Node.js project setup
-
-**What it is:** `package.json` is the project manifest for a Node.js application.
-
-**Why it is used:** It defines the project metadata, scripts, and dependencies. `package-lock.json` locks exact installed versions so installations are reproducible.
-
-**How to add it:**
+Create your local environment file from the example:
 
 ```powershell
-npm init -y
-npm install
+Copy-Item .env.example .env
 ```
 
-Add useful scripts to `package.json`, for example format, lint, test, build, and development scripts. Use `npm install <package>` for runtime packages and `npm install -D <package>` for development-only tools.
+`src/config/index.ts` loads environment variables with `dotenv` and supplies safe defaults:
 
-**This project:** `package.json` contains development scripts for formatting and linting. It also has a `prepare` script, which enables Git hooks after `npm install`.
+- `PORT`: HTTP port; defaults to `3000`.
+- `NODE_ENV`: runtime environment; defaults to `development`.
 
-## 4. TypeScript setup
+Do not put passwords, tokens, or API keys in `.env.example`.
 
-**What it is:** TypeScript adds static types to JavaScript and compiles `.ts` files to JavaScript.
+## 4. TypeScript
 
-**Why it is used:** It catches many mistakes before the application runs, makes refactoring safer, and improves editor autocomplete and documentation.
-
-**How to add it:**
+`tsconfig.json` uses strict type checking, Node ESM (`nodenext`), Node and Jest types, and compiles source and tests into `dist`.
 
 ```powershell
-npm install -D typescript @types/node
-npx tsc --init
+npm run build
 ```
 
-For a backend project, set `rootDir` to `./src`, `outDir` to `./dist`, enable `strict`, and compile with:
+The server output is `dist/src/server.js`, which is why `npm start` uses that path. Keeping tests in the same TypeScript project lets the editor recognize `describe`, `it`, and `expect` without separate TypeScript configs.
+
+## 5. Formatting and linting
+
+Prettier keeps formatting consistent and ESLint checks JavaScript and type-aware TypeScript rules.
 
 ```powershell
-npx tsc
+npm run format:fix
+npm run format:check
+npm run lint:fix
+npm run lint:check
 ```
 
-**This project:** `tsconfig.json` compiles source from `src` to `dist`, creates source maps and declaration files, and enables strict type checking. The first TypeScript file is `src/server.ts`.
+Run the `:check` commands before opening a pull request. The configuration intentionally ignores generated `dist` files and dependencies.
 
-## 5. Prettier setup
+## 6. Git hook
 
-**What it is:** Prettier automatically formats code into one consistent style.
+Husky is installed through the `prepare` script when dependencies are installed. Before each commit, `.husky/pre-commit` runs `lint-staged`, which formats and lints staged TypeScript files.
 
-**Why it is used:** It removes formatting debates and makes code reviews focus on logic instead of spacing, quotes, or indentation.
-
-**How to add it:**
+To reinstall hooks manually if needed:
 
 ```powershell
-npm install -D prettier
+npm run prepare
 ```
 
-Create `.prettierrc` and `.prettierignore`, then add scripts:
+## 7. Express application
+
+The application is split so it is easy to test:
+
+- `src/app.ts` creates the Express app and routes.
+- `src/server.ts` starts HTTP listening.
+- `src/config/index.ts` reads configuration.
+
+Run locally with automatic reload:
+
+```powershell
+npm run dev
+```
+
+Verify the service in a second terminal:
+
+```powershell
+Invoke-RestMethod http://localhost:3000/
+```
+
+Expected response:
 
 ```json
-{
-    "scripts": {
-        "format:fix": "prettier . --write",
-        "format:check": "prettier . --check"
-    }
-}
+{ "message": "Service is running" }
 ```
 
-Run `npm run format:fix` to apply formatting and `npm run format:check` in CI or before pushing.
+## 8. Logging and error handling
 
-**This project:** `.prettierrc` uses single quotes and four-space indentation. Build and coverage folders are excluded through `.prettierignore`.
+`src/config/logger.ts` provides Winston JSON logs. Logs are written to `logs/` and are muted while tests run. `src/app.ts` contains the global Express error handler; route code should pass errors to it with `next(error)`.
 
-## 6. ESLint setup
+When adding a route, keep route logic small, use typed request data, and return a clear status code and JSON response. Do not send error stack traces to clients.
 
-**What it is:** ESLint analyzes code for likely errors and rule violations. TypeScript ESLint lets it understand TypeScript types and syntax.
+## 9. Tests
 
-**Why it is used:** It finds issues that formatting alone cannot find, such as unused variables, invalid patterns, and unsafe TypeScript code.
-
-**How to add it:**
+Jest runs TypeScript tests through `ts-jest`, and Supertest sends requests directly to the exported Express app.
 
 ```powershell
-npm install -D eslint @eslint/js typescript-eslint
+npm test
+npm run test:watch
 ```
 
-Create `eslint.config.mjs`, configure JavaScript and TypeScript recommended rules, and add scripts:
+Place tests in `tests/` using the `*.spec.ts` name. `jest.config.js` ignores `dist` so compiled test files are never run a second time.
 
-```json
-{
-    "scripts": {
-        "lint:check": "eslint .",
-        "lint:fix": "eslint . --fix"
-    }
-}
-```
+## 10. Full verification
 
-Run `npm run lint:check` to report problems. Run `npm run lint:fix` to safely fix rules that ESLint can fix automatically.
-
-**This project:** `eslint.config.mjs` uses ESLint's recommended rules plus `typescript-eslint` type-checked recommended rules. It ignores `dist`, `node_modules`, and its own config file.
-
-## 7. Git hooks setup
-
-**What it is:** Git hooks are commands that run automatically during Git actions. Husky manages hooks in a versioned `.husky` folder, and `lint-staged` runs commands only on staged files.
-
-**Why it is used:** A pre-commit hook stops poorly formatted or lint-failing code from entering the repository, giving fast feedback before a commit is created.
-
-**How to add it:**
+Run this complete check before merging or publishing a template update:
 
 ```powershell
-npm install -D husky lint-staged
-npx husky init
+npm run format:check
+npm run lint:check
+npm run build
+npm test -- --runInBand
 ```
 
-Ensure `package.json` contains a `prepare` script and configure `lint-staged`:
+All commands must exit with code `0`.
 
-```json
-{
-    "scripts": {
-        "prepare": "husky"
-    },
-    "lint-staged": {
-        "*.ts": ["prettier --write", "eslint --fix"]
-    }
-}
+## 11. Build and run in production
+
+```powershell
+npm run build
+npm start
 ```
 
-Set `.husky/pre-commit` to run:
+Set `NODE_ENV=production` and the required environment values in the deployment platform. Do not deploy `node_modules`, `dist`, or `.env` from a development machine; let the platform install dependencies and build from the committed source.
 
-```sh
-npx lint-staged
+## 12. Create and publish a new template repository
+
+Create an empty repository on GitHub, then add it as a remote and push the current `main` branch:
+
+```powershell
+git remote add template git@github.com:<account>/<template-repository>.git
+git push -u template main
 ```
 
-Test it by staging a TypeScript file and committing it. The commit should stop if formatting or linting cannot be completed.
-
-**This project:** Husky's `pre-commit` hook runs `npx lint-staged`. Its `lint-staged` configuration targets staged `*.ts` files and runs the project's formatting and lint-fix scripts.
-
----
+Confirm the repository’s default branch is `main`, then mark it as a GitHub template repository in the repository settings if you want users to create projects from it.
 
 ## Completed checklist
 
-- [x] Git setup
-- [x] Node version manager setup
-- [x] Node.js project setup
-- [x] TypeScript setup
-- [x] Prettier setup
-- [x] ESLint setup
-- [x] Git hooks setup
-
-The remaining checklist items (application configuration, Express setup, logging, error handling, tests, and templates) are intentionally not covered yet.
+- [x] Git and `.gitignore`
+- [x] Node version management
+- [x] Node project and locked dependencies
+- [x] TypeScript
+- [x] Prettier
+- [x] ESLint
+- [x] Husky and lint-staged
+- [x] Environment configuration
+- [x] Express application
+- [x] Winston logging
+- [x] Global error handling
+- [x] Jest and Supertest tests
+- [x] Reusable template documentation
